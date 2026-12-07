@@ -71,3 +71,14 @@ curl http://localhost:5000/stats
 ---
 
 *Part of [Manzi's 100 GitHub Projects Roadmap](https://github.com/Manzi-ol) · Project #18*
+
+## Deploy
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Manzi-ol/url-shortener)
+
+The repo ships a `render.yaml` blueprint, a `Procfile`, and a `Dockerfile`, so it can run on any container host:
+
+```bash
+docker build -t url-shortener .
+docker run -p 8000:8000 -e PORT=8000 url-shortener
+```
