@@ -11,11 +11,12 @@ Endpoints:
     GET  /stats     lists all shortened URLs
 """
 
-import random
+import secrets
 import string
 import sqlite3
 import os
-from datetime import datetime
+from contextlib import contextmanager
+from datetime import datetime, timezone
 
 from flask import Flask, request, jsonify, redirect, abort
 
@@ -23,10 +24,18 @@ app = Flask(__name__)
 DB_PATH = "urls.db"
 
 
+@contextmanager
 def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def init_db():
@@ -44,7 +53,7 @@ def init_db():
 
 def generate_code(length: int = 6) -> str:
     chars = string.ascii_letters + string.digits
-    return "".join(random.choices(chars, k=length))
+    return "".join(secrets.choice(chars) for _ in range(length))
 
 
 @app.route("/shorten", methods=["POST"])
@@ -68,7 +77,7 @@ def shorten():
                 code = generate_code()
             db.execute(
                 "INSERT INTO urls (code, original, created) VALUES (?, ?, ?)",
-                (code, original, datetime.utcnow().isoformat()),
+                (code, original, datetime.now(timezone.utc).isoformat()),
             )
 
     host = request.host_url
